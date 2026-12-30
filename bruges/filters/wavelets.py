@@ -485,7 +485,10 @@ def _ormsby_fft(duration, dt, f, P, sym):
     w_ = np.fft.fftshift(np.fft.irfft(W))
     L = int(w_.size // 2)
     normalize = lambda d: d / np.max(abs(d))
-    return normalize(w_[L-n//2:L+n//2+sym])
+    # Only even lengths need an extra sample for symmetry about zero.
+    start = L - n // 2
+    size = n + 1 if sym and n % 2 == 0 else n
+    return normalize(w_[start:start + size])
 
 
 def ormsby_fft(duration, dt, f, P=(0, 0), return_t=True, sym=True):
@@ -534,7 +537,9 @@ def ormsby_fft(duration, dt, f, P=(0, 0), return_t=True, sym=True):
     except ValueError as e:
         raise ValueError("The last dimension of the frequency array must be of size 4.")
 
-    w = np.squeeze([_ormsby_fft(duration, dt, fs, P, sym) for fs in f])
+    w = np.array([_ormsby_fft(duration, dt, fs, P, sym) for fs in f])
+    if len(f) == 1:
+        w = w[0]  # Keep the time axis even for a single sample.
     t = _get_time(duration, dt, sym=sym)
 
     if return_t:

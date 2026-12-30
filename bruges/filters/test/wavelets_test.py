@@ -7,6 +7,7 @@ from bruges.filters import ricker
 from bruges.filters import sweep
 from bruges.filters import berlage
 from bruges.filters import ormsby
+from bruges.filters import ormsby_fft
 
 
 class WaveletTest(unittest.TestCase):
@@ -59,6 +60,31 @@ class WaveletTest(unittest.TestCase):
                    -0.05796127,  0.03109604])
         y, t = ormsby(0.064, 0.004, [10, 20, 60, 80])
         self.assertTrue(np.allclose(x, y))
+
+    def test_ormsby_fft_length(self):
+        f = [[5, 10, 40, 60], [8, 15, 50, 80]]
+        for n in (64, 65):
+            for sym in (False, True):
+                with self.subTest(n=n, sym=sym):
+                    w, t = ormsby_fft(n * 0.002, 0.002, f, sym=sym)
+                    size = 65 if sym else n
+                    self.assertEqual(w.shape, (2, size))
+                    self.assertEqual(t.shape, (size,))
+                    self.assertEqual(t[32], 0)
+                    np.testing.assert_array_equal(w[:, 32], [1., 1.])
+                    if size == 65:
+                        np.testing.assert_allclose(w, w[:, ::-1], atol=1e-12)
+
+    def test_ormsby_fft_one_sample(self):
+        f = [5, 10, 40, 60]
+        for sym in (False, True):
+            with self.subTest(sym=sym):
+                w, t = ormsby_fft(0.002, 0.002, f, sym=sym)
+                self.assertEqual(w.shape, (1,))
+                self.assertEqual(t.shape, (1,))
+                bank, _ = ormsby_fft(0.002, 0.002, [f, f], sym=sym)
+                self.assertEqual(bank.shape, (2, 1))
+                np.testing.assert_array_equal(bank, [[1.], [1.]])
 
 
 if __name__ == '__main__':
