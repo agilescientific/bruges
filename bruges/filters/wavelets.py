@@ -41,6 +41,9 @@ def _get_time(duration, dt, sym=True):
 
     t -= t[-1] // 2
 
+    # Keep integer scaling when it preserves the requested sample interval.
+    if dti / k != dt:
+        return t * dt
     return dti * t / k
 
 
