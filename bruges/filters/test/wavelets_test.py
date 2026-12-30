@@ -26,6 +26,20 @@ class WaveletTest(unittest.TestCase):
         y, t = sinc(0.064, 0.004, np.arange(50, 100), taper=self.taper)
         self.assertTrue(np.allclose(x, y[3]))
 
+    def test_ricker_fractional_sample_interval(self):
+        # At 256 Hz the sample interval is 3.90625 ms, not 3 ms.
+        dt = 1 / 256
+        for n in (128, 129):
+            for sym in (True, False):
+                with self.subTest(n=n, sym=sym):
+                    w, t = ricker(n * dt, dt, 15, sym=sym, return_t=True)
+                    stop = 64 if n == 128 and not sym else 65
+                    expected = np.arange(-64, stop) * dt
+                    np.testing.assert_array_equal(t, expected)
+                    q = (np.pi * 15 * expected) ** 2
+                    np.testing.assert_allclose(w, (1 - 2*q) * np.exp(-q),
+                                               rtol=0, atol=1e-13)
+
     def test_ricker(self):
         x = array([0.88273185, 0.90950743, 0.9330604 , 0.95324475, 0.96993473,
                    0.9830259 , 0.99243608, 0.99810603, 1.        , 0.99810603,
